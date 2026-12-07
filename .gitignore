@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+ozon_browser_profile/
+history.json
+app.log
+build/
+dist/
+*.spec
