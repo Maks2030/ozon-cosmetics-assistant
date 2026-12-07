@@ -1,0 +1,5 @@
+flask
+openai
+pydantic
+python-dotenv
+playwright

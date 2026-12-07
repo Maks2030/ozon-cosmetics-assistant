@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ozon SOS Assistant — AI-аудит и парсер конкурентов</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
+        .max-w-5xl { max-width: 960px; margin: 0 auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        h1 { font-size: 24px; margin: 0 0 4px; color: #0f172a; }
+        .hidden { display: none !important; }
+        section { background: #fff; padding: 24px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        button { cursor: pointer; border-radius: 8px; padding: 10px 18px; font-weight: 600; font-size: 14px; border: 1px solid #cbd5e1; background: #fff; color: #334155; }
+        button[type="submit"], .bg-blue-600 { background: #2563eb; color: #fff; border-color: #2563eb; }
+        button[type="submit"]:hover { background: #1d4ed8; }
+        input[type="text"], input[type="number"], textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 4px; margin-bottom: 12px; font-size: 14px; }
+        #paste-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 24px; text-align: center; background: #f8fafc; cursor: pointer; margin-bottom: 12px; }
+        #niche-progress-box { margin-top: 20px; padding: 16px; background: #f1f5f9; border-radius: 10px; border: 1px solid #cbd5e1; }
+        .w-full.bg-slate-200 { width: 100%; background: #e2e8f0; height: 12px; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+        #progress-bar { background: #2563eb; height: 12px; transition: width 0.3s; }
+        #niche-vpn-pause { margin-top: 16px; padding: 16px; background: #fffbeb; border: 2px solid #f59e0b; border-radius: 10px; color: #78350f; }
+        #niche-vpn-pause button { background: #d97706; color: #fff; border: none; margin-top: 8px; }
+        #niche-results > div, #single-result > div { display: flex; gap: 16px; padding: 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; margin-top: 14px; }
+        #niche-results img, #single-result img { width: 110px; height: 110px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <div class="max-w-5xl mx-auto py-8 px-4">
+        <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">AI-анализатор карточек конкурентов</h1>
+                <p class="text-sm text-slate-500">Мультимодальный аудит визуала, состава INCI и рисков модерации</p>
+            </div>
+            <button onclick="loadHistory()" class="px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-100 shadow-sm">
+                История и контекст рынка
+            </button>
+        </header>
+
+        <!-- Вкладки -->
+        <div class="flex gap-2 mb-6 border-b border-slate-200 pb-3">
+            <button id="tab-slide" onclick="switchTab('slide')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white shadow-sm">
+                Проверка слайда
+            </button>
+            <button id="tab-niche" onclick="switchTab('niche')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+                Анализ ниши по запросу
+            </button>
+        </div>
+
+        <!-- ВКЛАДКА 1: Одиночный слайд -->
+        <section id="view-slide" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <form id="single-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Изображение слайда (выберите файл или вставьте через Ctrl+V)</label>
+                    <div id="paste-zone" class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-blue-500 bg-slate-50">
+                        <input type="file" id="slide-file" accept="image/*" class="hidden">
+                        <p id="paste-label" class="text-sm text-slate-600">Нажмите для выбора файла или вставьте скриншот (Ctrl + V)</p>
+                        <img id="preview-img" class="hidden max-h-48 mx-auto mt-3 rounded-lg shadow">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Состав INCI (необязательно)</label>
+                    <textarea id="inci-text" rows="2" placeholder="Aqua, Panthenol, Glycerin..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm"></textarea>
+                </div>
+                <button type="submit" id="single-submit" class="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">
+                    Проверить слайд
+                </button>
+            </form>
+            <div id="single-result" class="mt-6 hidden"></div>
+        </section>
+
+        <!-- ВКЛАДКА 2: Парсинг и анализ ниши -->
+        <section id="view-niche" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <form id="niche-form" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-1">Поисковый запрос на Ozon</label>
+                        <input type="text" id="niche-query" value="крем от раздражения кожи" required class="w-full border border-slate-300 rounded-lg p-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Количество карточек (1–5)</label>
+                        <input type="number" id="niche-limit" value="3" min="1" max="5" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="pause-for-vpn" checked class="w-4 h-4 text-blue-600 rounded">
+                    <span>Пауза после сбора карточек (чтобы включить VPN перед запуском GPT-4o)</span>
+                </label>
+
+                <button type="submit" id="niche-submit" class="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">
+                    Собрать и проанализировать
+                </button>
+            </form>
+
+            <!-- Прогресс-бар -->
+            <div id="niche-progress-box" class="hidden mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <div class="flex justify-between text-sm font-medium mb-1">
+                    <span id="progress-text">Подготовка...</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-3 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Жёлтый блок паузы VPN -->
+                <div id="niche-vpn-pause" style="display: none;" class="mt-4 p-4 bg-amber-50 border border-amber-300 rounded-xl">
+                    <p class="text-sm font-semibold text-amber-900 mb-3">
+                        ⚠️ Карточки и фото с Ozon собраны! Теперь включите VPN для доступа к OpenAI API и нажмите кнопку ниже:
+                    </p>
+                    <button type="button" onclick="resumeAnalysis()" class="px-4 py-2 bg-amber-600 text-white text-sm font-semibold rounded-lg hover:bg-amber-700 shadow-sm">
+                        VPN включён, запустить ИИ-аудит
+                    </button>
+                </div>
+            </div>
+
+            <div id="niche-error" class="hidden mt-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm"></div>
+            <div id="niche-results" class="mt-6 space-y-4"></div>
+        </section>
+
+        <!-- Модальный блок истории -->
+        <section id="history-box" class="hidden mt-6 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg font-bold">Накопленный контекст рынка (history.json)</h2>
+                <button onclick="document.getElementById('history-box').classList.add('hidden')" class="text-sm text-slate-500 hover:text-slate-800">Закрыть ✕</button>
+            </div>
+            <div id="history-list" class="space-y-2 text-sm"></div>
+        </section>
+    </div>
+
+    <script>
+        let pastedFile = null;
+        let pollTimer = null;
+
+        function switchTab(tab) {
+            document.getElementById('view-slide').classList.toggle('hidden', tab !== 'slide');
+            document.getElementById('view-niche').classList.toggle('hidden', tab !== 'niche');
+            document.getElementById('tab-slide').className = tab === 'slide'
+                ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white shadow-sm'
+                : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-200';
+            document.getElementById('tab-niche').className = tab === 'niche'
+                ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white shadow-sm'
+                : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-200';
+        }
+
+        // Вставка картинки через Ctrl+V и клик
+        const pasteZone = document.getElementById('paste-zone');
+        const fileInput = document.getElementById('slide-file');
+        pasteZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) setPreview(e.target.files[0]);
+        });
+        window.addEventListener('paste', (e) => {
+            const items = e.clipboardData?.items || [];
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    setPreview(item.getAsFile());
+                    break;
+                }
+            }
+        });
+        function setPreview(file) {
+            pastedFile = file;
+            document.getElementById('paste-label').textContent = `Выбран файл: ${file.name || 'Скриншот из буфера'}`;
+            const img = document.getElementById('preview-img');
+            img.src = URL.createObjectURL(file);
+            img.classList.remove('hidden');
+        }
+
+        function renderAuditCard(audit, meta = null) {
+            const badge = audit.is_relevant_to_target_niche
+                ? '<span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-xs font-semibold">Целевая ниша</span>'
+                : '<span class="px-2.5 py-0.5 bg-rose-100 text-rose-800 rounded-full text-xs font-semibold">Нецелевой товар</span>';
+            const risks = (audit.moderation_risks || []).length
+                ? audit.moderation_risks.map(r => `<li class="text-rose-700">• ${r}</li>`).join('')
+                : '<li class="text-emerald-700">• Явных рисков модерации не найдено</li>';
+            const alts = (audit.safe_alternatives || []).map(a => `<li>• ${a}</li>`).join('');
+            const imgHtml = meta?.image_url ? `<img src="${meta.image_url}" class="w-28 h-28 object-contain rounded-lg border bg-white shrink-0">` : '';
+            const titleHtml = meta?.url
+                ? `<a href="${meta.url}" target="_blank" class="font-bold text-blue-600 hover:underline">${meta.title}</a>`
+                : `<span class="font-bold text-slate-900">${audit.brand_or_title}</span>`;
+
+                return `
+                <div class="p-5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row gap-4">
+                    ${imgHtml}
+                    <div class="flex-1 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            ${titleHtml}
+                            ${meta?.price ? `<span class="font-bold text-slate-800 bg-white px-2 py-0.5 rounded border text-sm">${meta.price}</span>` : ''}
+                        </div>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            ${badge}
+                            <span class="px-2.5 py-0.5 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">Дизайн: ${audit.visual_score}/10</span>
+                            <span class="text-xs text-slate-500">Категория: ${audit.detected_category}</span>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-700">Риски модерации:</p>
+                            <ul class="text-xs space-y-0.5">${risks}</ul>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-700">Безопасные замены:</p>
+                            <ul class="text-xs text-slate-600 space-y-0.5">${alts || '<li>—</li>'}</ul>
+                        </div>
+                        <div class="p-2.5 bg-white rounded-lg border border-slate-200 text-xs text-slate-700">
+                            <strong>Контекст рынка:</strong> ${audit.market_context_comparison}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        document.getElementById('single-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!pastedFile) return alert('Сначала выберите или вставьте картинку!');
+            const btn = document.getElementById('single-submit');
+            btn.disabled = true;
+            btn.textContent = 'Анализирую...';
+            const fd = new FormData();
+            fd.append('image', pastedFile);
+            fd.append('inci', document.getElementById('inci-text').value);
+            try {
+                const res = await fetch('/analyze', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Ошибка анализа');
+                const box = document.getElementById('single-result');
+                box.innerHTML = renderAuditCard(data);
+                box.classList.remove('hidden');
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Проверить слайд';
+            }
+        });
+
+        document.getElementById('niche-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            document.getElementById('niche-error').classList.add('hidden');
+            document.getElementById('niche-results').innerHTML = '';
+            document.getElementById('niche-progress-box').classList.remove('hidden');
+            document.getElementById('niche-vpn-pause').style.display = 'none';
+
+            const payload = {
+                query: document.getElementById('niche-query').value,
+                limit: parseInt(document.getElementById('niche-limit').value, 10),
+                pause_for_vpn: document.getElementById('pause-for-vpn').checked
+            };
+
+            const res = await fetch('/api/niche-analysis', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.error || 'Не удалось запустить');
+                return;
+            }
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(pollStatus, 1200);
+        });
+
+        async function pollStatus() {
+            try {
+                const res = await fetch('/status');
+                const state = await res.json();
+
+                document.getElementById('progress-bar').style.width = `${state.percent}%`;
+                document.getElementById('progress-percent').textContent = `${state.percent}%`;
+                document.getElementById('progress-text').textContent = state.message;
+
+                const pauseBox = document.getElementById('niche-vpn-pause');
+                pauseBox.style.display = state.waiting_for_resume ? 'block' : 'none';
+
+                if (state.error) {
+                    clearInterval(pollTimer);
+                    const errBox = document.getElementById('niche-error');
+                    errBox.textContent = `Ошибка: ${state.error}`;
+                    errBox.classList.remove('hidden');
+                } else if (state.done) {
+                    clearInterval(pollTimer);
+                    const container = document.getElementById('niche-results');
+                    const list = state.results || new Array();
+                    container.innerHTML = list.map(item => renderAuditCard(item.audit, item)).join('');
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function resumeAnalysis() {
+            document.getElementById('niche-vpn-pause').style.display = 'none';
+            await fetch('/resume', { method: 'POST' });
+        }
+
+        async function loadHistory() {
+            const res = await fetch('/history');
+            const items = await res.json();
+            const list = document.getElementById('history-list');
+            list.innerHTML = items.length
+                ? items.reverse().map(i => `<div class="p-2.5 bg-slate-50 rounded border"><strong>${i.timestamp}</strong> [${i.query}] — ${i.brand_or_title} (Дизайн: ${i.visual_score}/10)</div>`).join('')
+                : 'История пока пуста.';
+            document.getElementById('history-box').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
